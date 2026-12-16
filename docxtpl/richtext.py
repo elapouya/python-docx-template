@@ -112,16 +112,17 @@ class RichText(object):
             prop += '<w:rtl w:val="true"/>'
         if lang:
             prop += '<w:lang w:val="%s"/>' % lang
-        xml = "<w:r>"
+        start = "<w:r>"
         if prop:
-            xml += "<w:rPr>%s</w:rPr>" % prop
-        xml += '<w:t xml:space="preserve">%s</w:t></w:r>' % text
+            start += "<w:rPr>%s</w:rPr>" % prop
+        start += '<w:t xml:space="preserve">'
+        end = "</w:t></w:r>"
         if url_id:
-            xml = '<w:hyperlink r:id="%s" w:tgtFrame="_blank">%s</w:hyperlink>' % (
-                url_id,
-                xml,
-            )
-        self.xml += xml
+            start = '<w:hyperlink r:id="%s" w:tgtFrame="_blank">' % url_id + start
+            end += "</w:hyperlink>"
+            # Let resolve_listing expand paragraph breaks outside the hyperlink.
+            text = text.replace("\a", end + "<w:r><w:t>\a</w:t></w:r>" + start)
+        self.xml += start + text + end
 
     def __unicode__(self):
         return self.xml
