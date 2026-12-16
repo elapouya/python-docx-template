@@ -20,7 +20,7 @@ class RichText(object):
 
     def __init__(self, text=None, **text_prop):
         self.xml = ""
-        if text:
+        if text is not None and text not in ("", b""):
             self.add(text, **text_prop)
 
     def add(
@@ -142,7 +142,7 @@ class RichTextParagraph(object):
 
     def __init__(self, text=None, **text_prop):
         self.xml = ""
-        if text:
+        if text is not None and text not in ("", b""):
             self.add(text, **text_prop)
 
     def add(
