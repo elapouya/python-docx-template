@@ -16,6 +16,8 @@ or using conda::
 
     conda install docxtpl --channel conda-forge
 
+Before running the example, create a Word document named ``my_word_template.docx`` containing the Jinja2 variable ``{{ company_name }}`` where the company name should appear.
+
 Usage::
 
     from docxtpl import DocxTemplate
