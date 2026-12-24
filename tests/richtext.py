@@ -33,6 +33,10 @@ rt.add("\n3rd line")
 rt.add("\aA new paragraph : <cool>\a")
 rt.add("--- A page break here (see next page) ---\f")
 
+for value, expected in [(True, "single"), ("none", "none"), ("words", "words")]:
+    run = RichText("two words", underline=value)
+    assert '<w:u w:val="%s"/>' % expected in run.xml
+
 for ul in [
     "single",
     "double",
