@@ -95,7 +95,9 @@ class RichText(object):
                 prop += "<w:iCs/>"
         if underline:
             if underline not in [
+                "none",
                 "single",
+                "words",
                 "double",
                 "thick",
                 "dotted",
