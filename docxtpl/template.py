@@ -361,12 +361,19 @@ class DocxTemplate(object):
     def render_footnotes(
         self, context: Dict[str, Any], jinja_env: Optional[Environment] = None
     ) -> None:
+        self._render_notes(CONTENT_TYPE.WML_FOOTNOTES, context, jinja_env)
+
+    def render_endnotes(
+        self, context: Dict[str, Any], jinja_env: Optional[Environment] = None
+    ) -> None:
+        self._render_notes(CONTENT_TYPE.WML_ENDNOTES, context, jinja_env)
+
+    def _render_notes(self, content_type, context, jinja_env):
         if jinja_env is None:
             jinja_env = Environment()
 
-        # All sections share the same package and its footnotes.
         for part in self.docx.part.package.parts:
-            if part.content_type == CONTENT_TYPE.WML_FOOTNOTES:
+            if part.content_type == content_type:
                 xml = self.patch_xml(self.get_part_xml(part))
                 xml = self.render_xml_part(xml, part, context, jinja_env)
                 part._blob = xml.encode("utf-8")
@@ -504,6 +511,7 @@ class DocxTemplate(object):
         self.render_properties(context, jinja_env)
 
         self.render_footnotes(context, jinja_env)
+        self.render_endnotes(context, jinja_env)
 
         # set rendered flag
         self.is_rendered = True
