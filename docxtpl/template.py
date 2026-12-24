@@ -15,6 +15,7 @@ from docx import Document
 from docx.opc.oxml import parse_xml
 from docx.opc.part import XmlPart
 import docx.oxml.ns
+from docx.opc.constants import CONTENT_TYPE
 from docx.opc.constants import RELATIONSHIP_TYPE as REL_TYPE
 from jinja2 import Environment, Template, meta
 from jinja2.exceptions import TemplateError
@@ -363,19 +364,12 @@ class DocxTemplate(object):
         if jinja_env is None:
             jinja_env = Environment()
 
-        for section in self.docx.sections:
-            for part in section.part.package.parts:
-                if part.content_type == (
-                    "application/vnd.openxmlformats-officedocument"
-                    ".wordprocessingml.footnotes+xml"
-                ):
-                    xml = self.patch_xml(
-                        part.blob.decode("utf-8")
-                        if isinstance(part.blob, bytes)
-                        else part.blob
-                    )
-                    xml = self.render_xml_part(xml, part, context, jinja_env)
-                    part._blob = xml.encode("utf-8")
+        # All sections share the same package and its footnotes.
+        for part in self.docx.part.package.parts:
+            if part.content_type == CONTENT_TYPE.WML_FOOTNOTES:
+                xml = self.patch_xml(self.get_part_xml(part))
+                xml = self.render_xml_part(xml, part, context, jinja_env)
+                part._blob = xml.encode("utf-8")
 
     def resolve_listing(self, xml):
 
