@@ -61,3 +61,10 @@ with ZipFile(output) as package:
     notes = etree.fromstring(package.read("word/endnotes.xml"))
     assert "SECOND & FINAL" in "".join(notes.itertext())
     assert b"first" in package.read("word/footnotes.xml")
+
+# Discovery runs on the original template even after a successful render.
+assert "endnote" in tpl.get_undeclared_template_variables(jinja_env=env)
+assert tpl.get_undeclared_template_variables(
+    jinja_env=env, context={"a_jinja_variable": "first"}
+) == {"endnote"}
+assert tpl.get_undeclared_template_variables(jinja_env=env, context=context) == set()

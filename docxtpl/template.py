@@ -920,6 +920,16 @@ class DocxTemplate(object):
         parse_content = env.parse(xml)
         all_variables = meta.find_undeclared_variables(parse_content)
 
+        # Each note part renders in its own Jinja scope. An assignment in
+        # the body must not hide a variable required by a note.
+        for part in temp_doc.part.package.parts:
+            if part.content_type in (
+                CONTENT_TYPE.WML_FOOTNOTES,
+                CONTENT_TYPE.WML_ENDNOTES,
+            ):
+                notes = self.patch_xml(self.get_part_xml(part))
+                all_variables.update(meta.find_undeclared_variables(env.parse(notes)))
+
         # If context is provided, return only variables that are not in the context
         if context is not None:
             provided_variables = set(context.keys())
