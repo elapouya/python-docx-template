@@ -401,6 +401,15 @@ The zipname starts with "word/embeddings/". Note that the file to be replaced is
 This works for embedded MSWord file like Excel or PowerPoint file, but won't work for others like PDF, Python or even Text files :
 For these ones, MSWord generate an oleObjectNNN.bin file which is no use to be replaced as it is encoded.
 
+Footnotes and endnotes
+----------------------
+
+Use the same Jinja variables and filters in footnotes and endnotes as in the
+document body. Each notes part is rendered once, even in a document with
+multiple sections. Variables used only in notes are included in
+``get_undeclared_template_variables()``. Pass them in the render context,
+as assignments made in the document body are local to that template.
+
 Get Defined Variables
 ---------------------
 

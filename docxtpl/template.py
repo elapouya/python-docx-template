@@ -15,6 +15,7 @@ from docx import Document
 from docx.opc.oxml import parse_xml
 from docx.opc.part import XmlPart
 import docx.oxml.ns
+from docx.opc.constants import CONTENT_TYPE
 from docx.opc.constants import RELATIONSHIP_TYPE as REL_TYPE
 from jinja2 import Environment, Template, meta
 from jinja2.exceptions import TemplateError
@@ -360,22 +361,22 @@ class DocxTemplate(object):
     def render_footnotes(
         self, context: Dict[str, Any], jinja_env: Optional[Environment] = None
     ) -> None:
+        self._render_notes(CONTENT_TYPE.WML_FOOTNOTES, context, jinja_env)
+
+    def render_endnotes(
+        self, context: Dict[str, Any], jinja_env: Optional[Environment] = None
+    ) -> None:
+        self._render_notes(CONTENT_TYPE.WML_ENDNOTES, context, jinja_env)
+
+    def _render_notes(self, content_type, context, jinja_env):
         if jinja_env is None:
             jinja_env = Environment()
 
-        for section in self.docx.sections:
-            for part in section.part.package.parts:
-                if part.content_type == (
-                    "application/vnd.openxmlformats-officedocument"
-                    ".wordprocessingml.footnotes+xml"
-                ):
-                    xml = self.patch_xml(
-                        part.blob.decode("utf-8")
-                        if isinstance(part.blob, bytes)
-                        else part.blob
-                    )
-                    xml = self.render_xml_part(xml, part, context, jinja_env)
-                    part._blob = xml.encode("utf-8")
+        for part in self.docx.part.package.parts:
+            if part.content_type == content_type:
+                xml = self.patch_xml(self.get_part_xml(part))
+                xml = self.render_xml_part(xml, part, context, jinja_env)
+                part._blob = xml.encode("utf-8")
 
     def resolve_listing(self, xml):
 
@@ -510,6 +511,7 @@ class DocxTemplate(object):
         self.render_properties(context, jinja_env)
 
         self.render_footnotes(context, jinja_env)
+        self.render_endnotes(context, jinja_env)
 
         # set rendered flag
         self.is_rendered = True
@@ -917,6 +919,16 @@ class DocxTemplate(object):
 
         parse_content = env.parse(xml)
         all_variables = meta.find_undeclared_variables(parse_content)
+
+        # Each note part renders in its own Jinja scope. An assignment in
+        # the body must not hide a variable required by a note.
+        for part in temp_doc.part.package.parts:
+            if part.content_type in (
+                CONTENT_TYPE.WML_FOOTNOTES,
+                CONTENT_TYPE.WML_ENDNOTES,
+            ):
+                notes = self.patch_xml(self.get_part_xml(part))
+                all_variables.update(meta.find_undeclared_variables(env.parse(notes)))
 
         # If context is provided, return only variables that are not in the context
         if context is not None:
